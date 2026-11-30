@@ -79,6 +79,6 @@
     }
   };
 
-  function receiptCacheEntry(r) { return { reference: r.reference, idOperation: r.id, plaque: r.plaque, agentId: r.agentId, agentName: r.agentName, agentPhone: r.agentPhone, date: r.date, time: r.time, montant: r.montant, devise: r.devise, typeCamion: r.typeCamion, agence: r.agence, exportateur: r.exportateur, produit: r.produit, statut: 'CONFIRMED', site: r.site || '' }; }
+  function receiptCacheEntry(r) { return { reference: r.reference, idOperation: r.id, plaque: r.plaque, agentId: r.agentId, agentName: r.agentName, agentPhone: r.agentPhone, date: r.date, time: r.time, montant: r.montant, devise: r.devise, typeCamion: r.typeCamion, agence: r.agence, provenance: r.provenance, destination: r.destination, exportateur: r.exportateur, produit: r.produit, statut: 'CONFIRMED', site: r.site || '' }; }
   A.receiptCacheEntry = receiptCacheEntry;
 })(window);
