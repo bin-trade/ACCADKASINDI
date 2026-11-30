@@ -101,9 +101,9 @@
     async reversementHistory() {
       const box = $('#rev-history'); if (!box) return; const p = A.session.profile;
       const local = (await A.outbox.mine(p.idAgent)).filter((i) => i.type === 'reversement');
-      let remote = []; if (navigator.onLine && A.session.token) { try { remote = (await A.api('reversements.list', {})).filter((r) => r.ID_AGENT === p.idAgent && r.FINALISE); } catch (e) { /* hors connexion */ } }
+      let remote = []; let serverLoaded = false; if (navigator.onLine && A.session.token) { try { remote = (await A.api('reversements.list', {})).filter((r) => r.ID_AGENT === p.idAgent && r.FINALISE); serverLoaded = true; } catch (e) { /* hors connexion */ } }
       const seen = {}; const rows = [];
-      local.forEach((i) => { seen[i.id] = 1; rows.push({ id: i.id, date: i.createdAt, montant: i.payload.data.montant, st: i.status === 'SYNCED' ? 'Confirmé' : i.status === 'SYNC_ERROR' ? 'Refusé : ' + i.lastError : 'En attente d’envoi', bad: i.status === 'SYNC_ERROR' }); });
+      local.filter((i) => !serverLoaded || i.status !== 'SYNCED').forEach((i) => { seen[i.id] = 1; rows.push({ id: i.id, date: i.createdAt, montant: i.payload.data.montant, st: i.status === 'SYNCED' ? 'Confirmé' : i.status === 'SYNC_ERROR' ? 'Refusé : ' + i.lastError : 'En attente d’envoi', bad: i.status === 'SYNC_ERROR' }); });
       remote.forEach((r) => { if (!seen[r.ID_REVERSEMENT]) rows.push({ id: r.ID_REVERSEMENT, date: r.DATE_REVERSEMENT + ' ' + (r.HEURE_REVERSEMENT || ''), montant: r.MONTANT_REVERSE, st: 'Confirmé' }); });
       box.innerHTML = rows.length ? `<h2 style="margin-top:18px">Mes reversements</h2><ul class="list">${rows.slice().reverse().map((r) => `<li><div class="card" style="margin:0"><b>${A.esc(A.money(r.montant))}</b> · ${A.esc(r.st)}<small class="muted" style="display:block">${A.esc(String(r.date).replace('T', ' ').slice(0, 19))}</small></div></li>`).join('')}</ul>` : '';
     }

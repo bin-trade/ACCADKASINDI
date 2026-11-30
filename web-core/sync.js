@@ -33,6 +33,8 @@
       if (d.balance) await A.db.kvSet('balance:' + p.idAgent, Object.assign({}, d.balance, { pulledAt: Date.now() }));
       if (d.tarifs) await A.db.kvSet('config', { tarifs: d.tarifs, typesCamions: d.typesCamions || [], receivers: d.receivers || [], configVersion: d.configVersion, pulledAt: Date.now(), site: p.site });
       if (d.receipts) await reconcileReceipts(d.receipts);
+      if (d.verifications) await reconcileVerifications(d.verifications);
+      if (d.reversements) await reconcileReversements(d.reversements);
       return true;
     },
     /** Envoie la file puis rafraîchit les données de référence. Une seule synchronisation à la fois. */
@@ -93,6 +95,20 @@
       if (ref && !currentRefs.has(ref) && !protectedRefs.has(ref)) await A.db.remove('receipts', item.reference);
     }
     if (current.length) await A.db.putMany('receipts', current.map((r) => Object.assign({}, r, { syncedAt: Date.now() })));
+  }
+
+  async function reconcileVerifications(serverVerifications) {
+    const ids = new Set((Array.isArray(serverVerifications) ? serverVerifications : []).map((v) => String(v.idVerification || '').toUpperCase()).filter(Boolean));
+    for (const item of await A.outbox.all()) {
+      if (item.type === 'verification' && item.status === 'SYNCED' && !ids.has(String(item.id || '').toUpperCase())) await A.db.remove('outbox', item.id);
+    }
+  }
+
+  async function reconcileReversements(serverReversements) {
+    const ids = new Set((Array.isArray(serverReversements) ? serverReversements : []).map((r) => String(r.idReversement || '').toUpperCase()).filter(Boolean));
+    for (const item of await A.outbox.all()) {
+      if (item.type === 'reversement' && item.status === 'SYNCED' && !ids.has(String(item.id || '').toUpperCase())) await A.db.remove('outbox', item.id);
+    }
   }
 
   function receiptCacheEntry(r) { return { reference: r.reference, idOperation: r.id, plaque: r.plaque, agentId: r.agentId, agentName: r.agentName, agentPhone: r.agentPhone, date: r.date, time: r.time, montant: r.montant, devise: r.devise, typeCamion: r.typeCamion, agence: r.agence, provenance: r.provenance, destination: r.destination, exportateur: r.exportateur, produit: r.produit, statut: 'CONFIRMED', site: r.site || '' }; }
