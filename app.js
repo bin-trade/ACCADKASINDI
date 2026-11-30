@@ -54,6 +54,8 @@
   A.kasindi = { onText };
   document.addEventListener('DOMContentLoaded', () => {
     A.common.init();
+    const operationButton = document.createElement('button'); operationButton.id = 'new-operation'; operationButton.textContent = 'Nouveau voyage'; $('#home-card .grid').insertBefore(operationButton, $('#scan'));
+    operationButton.addEventListener('click', () => A.common.openOperationForm('KASINDI'));
     $('#scan').addEventListener('click', openScanner);
     $('#bulongo').addEventListener('click', () => A.common.openOperationForm('BULONGO'));
     $('#reversements').addEventListener('click', () => A.common.openReversement());

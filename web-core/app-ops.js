@@ -16,7 +16,7 @@
       if (!type || !tariff) throw new Error('Aucun tarif actif n’est configuré pour ce type de camion.');
       const now = new Date();
       const data = { operationId: opId, createdAt: now.toISOString(), plaque: v.plaque, typeCamion: v.typeCamion, typeCamionId: type.id, agence: v.agence, exportateur: v.exportateur, produit: v.produit, tariffId: tariff.id };
-      const local = { id: opId, reference: opId, montant: tariff.montant, devise: tariff.devise, plaque: v.plaque, typeCamion: v.typeCamion, agence: v.agence, exportateur: v.exportateur, produit: v.produit, agentName: p.nomComplet, agentId: p.idAgent, agentPhone: p.telephone, date: A.dateText(now), time: A.timeText(now), site: mode === 'BULONGO' ? 'BULONGO' : 'BENI' };
+      const local = { id: opId, reference: opId, montant: tariff.montant, devise: tariff.devise, plaque: v.plaque, typeCamion: v.typeCamion, agence: v.agence, exportateur: v.exportateur, produit: v.produit, agentName: p.nomComplet, agentId: p.idAgent, agentPhone: p.telephone, date: A.dateText(now), time: A.timeText(now), site: mode === 'BULONGO' ? 'BULONGO' : A.app.site };
       local.qr = A.qrPayload(local.reference, local.plaque, local.agentId, local.date);
       const payload = { mode, data };
       if (navigator.onLine && A.session.token) {

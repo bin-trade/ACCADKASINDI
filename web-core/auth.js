@@ -15,7 +15,7 @@
   const keysFor = (site, idOrPhone) => { const k = A.up(idOrPhone); const keys = [`${site}:${k}`]; const p = phoneKey(idOrPhone); if (p.length >= 8) keys.push(`${site}:TEL:${p}`); return keys; };
 
   A.auth = {
-    allowed(profile, site, role) { return profile && A.up(profile.site) === A.up(site) && A.up(profile.role) === A.up(role); },
+    allowed(profile, site, role) { return profile && A.up(profile.site) === A.up(site) && ((A.up(profile.role) === 'PERCEPTION' || A.up(profile.role) === 'VERIFICATION') ? true : A.up(profile.role) === A.up(role)); },
     async storeIdentity(site, profile, code) {
       const salt = `ACCAD-LOCAL:${profile.idAgent}:${profile.profileVersion || 'v1'}`;
       const verifier = await A.derive(code, salt, 120000);
