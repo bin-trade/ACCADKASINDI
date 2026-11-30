@@ -1,4 +1,4 @@
-/* PWA Kasindi — vérification des reçus et enregistrement Bulongo */
+/* PWA Kasindi — perception et vérification */
 (function (root) {
   'use strict';
   const A = root.ACCAD, $ = (s) => document.querySelector(s);
@@ -47,17 +47,17 @@
     const seen = {}, rows = [];
     local.forEach((i) => { seen[i.id] = 1; rows.push({ ref: i.payload.reference, at: i.payload.createdAt.replace('T', ' ').slice(0, 16), res: (i.result && i.result.verification && i.result.verification.RESULTAT_VERIFICATION) || i.localResult, st: i.status }); });
     if (navigator.onLine && A.session.token) { try { (await A.api('verifications.list', {})).forEach((v) => { if (!seen[v.ID_VERIFICATION]) rows.push({ ref: v.REFERENCE_RECU, at: v.DATE_VERIFICATION + ' ' + String(v.HEURE_VERIFICATION).slice(0, 5), res: v.RESULTAT_VERIFICATION || (v.RESULTAT_SIGNATURE === 'VALIDE' ? 'CONFORME' : 'NON_CONFORME'), st: 'SYNCED' }); }); } catch (e) { /* hors connexion */ } }
-    $('#workspace-content').innerHTML = (rows.length ? `<ul class="list">${rows.reverse().map((r) => { const ok = r.res === 'CONFORME'; const [cls, label] = A.common.statusLabel(r.st); return `<li><div class="card" style="margin:0"><b class="${ok ? '' : ''}">${ok ? '✔ CONFORME' : '✖ NON CONFORME'}</b> <span class="chip ${cls}">${label}</span><small class="muted" style="display:block;overflow-wrap:anywhere">${A.esc(r.ref)} · ${A.esc(r.at)}</small></div></li>`; }).join('')}</ul>` : '<p class="muted">Aucune vérification pour le moment.</p>') + '<div class="row"><button id="ops-bulongo" class="secondary">Opérations Bulongo</button></div>';
-    $('#ops-bulongo').addEventListener('click', () => A.common.openOperations());
+    $('#workspace-content').innerHTML = (rows.length ? `<ul class="list">${rows.reverse().map((r) => { const ok = r.res === 'CONFORME'; const [cls, label] = A.common.statusLabel(r.st); return `<li><div class="card" style="margin:0"><b class="${ok ? '' : ''}">${ok ? '✔ CONFORME' : '✖ NON CONFORME'}</b> <span class="chip ${cls}">${label}</span><small class="muted" style="display:block;overflow-wrap:anywhere">${A.esc(r.ref)} · ${A.esc(r.at)}</small></div></li>`; }).join('')}</ul>` : '<p class="muted">Aucune vérification pour le moment.</p>') + '<div class="row"><button id="ops-history" class="secondary">Mes opérations</button></div>';
+    $('#ops-history').addEventListener('click', () => A.common.openOperations());
   }
 
   A.kasindi = { onText };
   document.addEventListener('DOMContentLoaded', () => {
     A.common.init();
-    const operationButton = document.createElement('button'); operationButton.id = 'new-operation'; operationButton.textContent = 'Nouveau voyage'; $('#home-card .grid').insertBefore(operationButton, $('#scan'));
+    const oldBulongo = $('#bulongo'); if (oldBulongo) oldBulongo.remove();
+    const operationButton = $('#new-operation') || document.createElement('button'); if (!operationButton.id) { operationButton.id = 'new-operation'; operationButton.textContent = 'Nouveau voyage'; $('#home-card .grid').insertBefore(operationButton, $('#scan')); }
     operationButton.addEventListener('click', () => A.common.openOperationForm('KASINDI'));
     $('#scan').addEventListener('click', openScanner);
-    $('#bulongo').addEventListener('click', () => A.common.openOperationForm('BULONGO'));
     $('#reversements').addEventListener('click', () => A.common.openReversement());
     $('#history').addEventListener('click', openHistory);
     window.addEventListener('pagehide', () => A.scanner.stop());

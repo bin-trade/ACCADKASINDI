@@ -15,8 +15,8 @@
       const tariff = cfg && Array.isArray(cfg.tarifs) ? cfg.tarifs.find((t) => type && A.up(t.typeId) === A.up(type.id)) || cfg.tarifs.find((t) => A.up(t.libelle) === A.up(v.typeCamion)) : null;
       if (!type || !tariff) throw new Error('Aucun tarif actif n’est configuré pour ce type de camion.');
       const now = new Date();
-      const data = { operationId: opId, createdAt: now.toISOString(), plaque: v.plaque, typeCamion: v.typeCamion, typeCamionId: type.id, agence: v.agence, exportateur: v.exportateur, produit: v.produit, tariffId: tariff.id };
-      const local = { id: opId, reference: opId, montant: tariff.montant, devise: tariff.devise, plaque: v.plaque, typeCamion: v.typeCamion, agence: v.agence, exportateur: v.exportateur, produit: v.produit, agentName: p.nomComplet, agentId: p.idAgent, agentPhone: p.telephone, date: A.dateText(now), time: A.timeText(now), site: mode === 'BULONGO' ? 'BULONGO' : A.app.site };
+      const data = { operationId: opId, createdAt: now.toISOString(), plaque: v.plaque, typeCamion: v.typeCamion, typeCamionId: type.id, agence: v.agence, exportateur: v.exportateur, produit: v.produit, provenance: v.provenance, destination: v.destination, tariffId: tariff.id };
+      const local = { id: opId, reference: opId, montant: tariff.montant, devise: tariff.devise, plaque: v.plaque, typeCamion: v.typeCamion, agence: v.agence, exportateur: v.exportateur, produit: v.produit, provenance: v.provenance, destination: v.destination, agentName: p.nomComplet, agentId: p.idAgent, agentPhone: p.telephone, date: A.dateText(now), time: A.timeText(now), site: A.app.site };
       local.qr = A.qrPayload(local.reference, local.plaque, local.agentId, local.date);
       const payload = { mode, data };
       if (navigator.onLine && A.session.token) {
@@ -34,12 +34,14 @@
     },
 
     openOperationForm(mode) {
-      const bulongo = mode === 'BULONGO', p = A.session.profile;
+      const p = A.session.profile;
       A.sync.config().then((cfg) => { const dl = $('#types-list'); if (dl && cfg && cfg.typesCamions) dl.innerHTML = cfg.typesCamions.map((t) => `<option value="${A.esc(typeof t === 'string' ? t : t.nom)}">`).join(''); });
-      A.view.workspace(bulongo ? 'Enregistrer Bulongo' : 'Nouveau voyage', `<form id="op-form" novalidate>
+      A.view.workspace('Nouveau voyage', `<form id="op-form" novalidate>
         <label for="f-plaque">Plaque du camion</label><input id="f-plaque" data-upper autocomplete="off" required>
         <label for="f-type">Type de camion</label><input id="f-type" data-upper list="types-list" autocomplete="off" required><datalist id="types-list"></datalist>
-        <label for="f-agence">Agence en douane</label><input id="f-agence" data-upper autocomplete="off" required ${bulongo ? 'value="BULONGO" readonly' : ''}>
+        <label for="f-agence">Agence en douane</label><input id="f-agence" data-upper autocomplete="off" required>
+        <label for="f-provenance">Lieu de provenance</label><input id="f-provenance" data-upper autocomplete="off" required>
+        <label for="f-destination">Lieu de destination</label><input id="f-destination" data-upper autocomplete="off" required>
         <label for="f-exp">Exportateur</label><input id="f-exp" data-upper autocomplete="off" required>
         <label for="f-prod">Produit</label><input id="f-prod" data-upper autocomplete="off" required>
         <div class="row"><button type="submit">Enregistrer</button></div></form><div id="op-result" aria-live="polite"></div>`);
@@ -47,9 +49,9 @@
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         await A.ui.run(e.submitter, 'Enregistrement en cours…', async () => {
-          const v = { plaque: A.up($('#f-plaque').value), typeCamion: A.up($('#f-type').value), agence: A.up($('#f-agence').value), exportateur: A.up($('#f-exp').value), produit: A.up($('#f-prod').value) };
-          const labels = { plaque: 'la plaque', typeCamion: 'le type de camion', agence: 'l’agence en douane', exportateur: 'l’exportateur', produit: 'le produit' };
-          for (const k of Object.keys(v)) if (!v[k]) { $('#f-' + ({ plaque: 'plaque', typeCamion: 'type', agence: 'agence', exportateur: 'exp', produit: 'prod' })[k]).focus(); throw new Error('Renseignez ' + labels[k] + '.'); }
+          const v = { plaque: A.up($('#f-plaque').value), typeCamion: A.up($('#f-type').value), agence: A.up($('#f-agence').value), provenance: A.up($('#f-provenance').value), destination: A.up($('#f-destination').value), exportateur: A.up($('#f-exp').value), produit: A.up($('#f-prod').value) };
+          const labels = { plaque: 'la plaque', typeCamion: 'le type de camion', agence: 'l’agence en douane', provenance: 'le lieu de provenance', destination: 'le lieu de destination', exportateur: 'l’exportateur', produit: 'le produit' };
+          for (const k of Object.keys(v)) if (!v[k]) { $('#f-' + ({ plaque: 'plaque', typeCamion: 'type', agence: 'agence', provenance: 'provenance', destination: 'destination', exportateur: 'exp', produit: 'prod' })[k]).focus(); throw new Error('Renseignez ' + labels[k] + '.'); }
           const r = await A.common.createOperation(mode, v, opId);
           opId = A.newId(p.idAgent); A.common.refreshHome(); await A.common.showReceipt(r.receipt, r.queued, () => A.common.openOperationForm(mode));
         }, zone);
@@ -72,7 +74,7 @@
 
     async openOperations() {
       const p = A.session.profile;
-      A.view.workspace(A.app.role === 'PERCEPTION' ? 'Mes opérations' : 'Opérations Bulongo', '<p class="muted">Chargement…</p><div id="ops-msg"></div>');
+      A.view.workspace('Mes opérations', '<p class="muted">Chargement…</p><div id="ops-msg"></div>');
       const local = (await A.outbox.mine(p.idAgent)).filter((i) => i.type === 'operation');
       const byId = {}; local.forEach((i) => { byId[i.id] = { receipt: i.receipt, status: i.status, err: i.lastError, at: i.createdAt }; });
       if (navigator.onLine && A.session.token) { try { (await A.api('operations.list', {})).forEach((o) => { if (!byId[o.ID_OPERATION]) byId[o.ID_OPERATION] = { receipt: A.receipt.fromServer(o, null), status: 'SYNCED', at: o.DATE_CREATION }; else if (byId[o.ID_OPERATION].status !== 'SYNCED') { /* garde l'état local */ } }); } catch (e) { A.ui.inline($('#ops-msg'), 'Liste centrale indisponible : affichage des opérations de ce téléphone.', 'warn'); } }

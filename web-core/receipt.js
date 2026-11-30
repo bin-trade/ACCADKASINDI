@@ -8,9 +8,9 @@
   A.receipt = {
     fromServer(operation, payment) {
       const ref = (payment && payment.REFERENCE_RECU) || operation.REFERENCE_OPERATION;
-      return { id: operation.ID_OPERATION, reference: ref, montant: operation.MONTANT, devise: operation.DEVISE, plaque: operation.NUMERO_PLAQUE, typeCamion: operation.TYPE_CAMION_SNAPSHOT, agence: operation.NOM_AGENCE, exportateur: operation.NOM_EXPORTATEUR, produit: operation.PRODUIT, agentName: operation.NOM_AGENT_SNAPSHOT, agentId: operation.ID_AGENT_PERCEPTION, agentPhone: operation.TELEPHONE_AGENT_SNAPSHOT, date: (payment && payment.DATE_PAIEMENT) || operation.DATE_PAIEMENT, time: (payment && payment.HEURE_PAIEMENT) || operation.HEURE_PAIEMENT, qr: A.qrPayload(ref, operation.NUMERO_PLAQUE, operation.ID_AGENT_PERCEPTION, (payment && payment.DATE_PAIEMENT) || operation.DATE_PAIEMENT), site: operation.SITE_OPERATION || '' };
+      return { id: operation.ID_OPERATION, reference: ref, montant: operation.MONTANT, devise: operation.DEVISE, plaque: operation.NUMERO_PLAQUE, typeCamion: operation.TYPE_CAMION_SNAPSHOT, agence: operation.NOM_AGENCE, provenance: operation.PROVENANCE_CAMION, destination: operation.DESTINATION, exportateur: operation.NOM_EXPORTATEUR, produit: operation.PRODUIT, agentName: operation.NOM_AGENT_SNAPSHOT, agentId: operation.ID_AGENT_PERCEPTION, agentPhone: operation.TELEPHONE_AGENT_SNAPSHOT, date: (payment && payment.DATE_PAIEMENT) || operation.DATE_PAIEMENT, time: (payment && payment.HEURE_PAIEMENT) || operation.HEURE_PAIEMENT, qr: A.qrPayload(ref, operation.NUMERO_PLAQUE, operation.ID_AGENT_PERCEPTION, (payment && payment.DATE_PAIEMENT) || operation.DATE_PAIEMENT), site: operation.SITE_OPERATION || '' };
     },
-    fromCache(r) { return { id: r.idOperation, reference: r.reference, montant: r.montant, devise: r.devise, plaque: r.plaque, typeCamion: r.typeCamion, agence: r.agence, exportateur: r.exportateur, produit: r.produit, agentName: r.agentName, agentId: r.agentId, agentPhone: r.agentPhone, date: r.date, time: r.time, qr: A.qrPayload(r.reference, r.plaque, r.agentId, r.date), site: r.site }; },
+    fromCache(r) { return { id: r.idOperation, reference: r.reference, montant: r.montant, devise: r.devise, plaque: r.plaque, typeCamion: r.typeCamion, agence: r.agence, provenance: r.provenance, destination: r.destination, exportateur: r.exportateur, produit: r.produit, agentName: r.agentName, agentId: r.agentId, agentPhone: r.agentPhone, date: r.date, time: r.time, qr: A.qrPayload(r.reference, r.plaque, r.agentId, r.date), site: r.site }; },
     fileName(r) { const [d, m, y] = String(r.date).split('-'); const t = String(r.time).replace(/:/g, ''); return `ACCAD_TRACE_${y}${m}${d}_${t}_${String(r.reference).replace(/[^A-Za-z0-9-]/g, '')}.pdf`; },
 
     /** Dessine le reçu. Retourne la hauteur utilisée. `ctx` peut être un contexte réel ou un contexte de mesure. */
@@ -34,13 +34,15 @@
       row('Plaque du camion', r.plaque);
       row('Type de camion', r.typeCamion);
       row('Agence en douane', r.agence);
+      row('Lieu de provenance', r.provenance);
+      row('Lieu de destination', r.destination);
       row('Exportateur', r.exportateur);
       row('Produit', r.produit);
       row('Agent de perception', r.agentName + (r.agentPhone ? '  ' + r.agentPhone : ''));
       row('Date et heure', `${String(r.date).replace(/-/g, '/')}  ${String(r.time).slice(0, 5)}`);
       dashed();
       if (matrix) { const n = matrix.size, mod = Math.max(4, Math.floor(300 / (n + 8))), side = mod * (n + 8), x0 = Math.round((W - side) / 2); ctx.fillStyle = '#fff'; ctx.fillRect(x0, y, side, side); ctx.fillStyle = '#000'; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (matrix.get(i, j)) ctx.fillRect(x0 + (j + 4) * mod, y + (i + 4) * mod, mod, mod); y += side + 10; }
-      center('Contrôle : scanner ce code au poste de Kasindi', 17, 'normal', 4);
+      center('Contrôle : scanner ce code au poste indiqué', 17, 'normal', 4);
       center('Conservez ce reçu avec le camion.', 17, 'normal', 26);
       return y;
     },
