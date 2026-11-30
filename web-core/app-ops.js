@@ -11,10 +11,11 @@
 
     async createOperation(mode, v, opId) {
       const p = A.session.profile, cfg = await A.sync.config();
-      const tariff = cfg && cfg.tarifs && cfg.tarifs[0];
-      if (!tariff) throw new Error('Tarif non disponible. Connectez-vous une fois avec le réseau pour charger les données.');
+      const type = cfg && Array.isArray(cfg.typesCamions) ? cfg.typesCamions.find((t) => A.up(typeof t === 'string' ? t : t.nom) === A.up(v.typeCamion)) : null;
+      const tariff = cfg && Array.isArray(cfg.tarifs) ? cfg.tarifs.find((t) => type && A.up(t.typeId) === A.up(type.id)) || cfg.tarifs.find((t) => A.up(t.libelle) === A.up(v.typeCamion)) : null;
+      if (!type || !tariff) throw new Error('Aucun tarif actif n’est configuré pour ce type de camion.');
       const now = new Date();
-      const data = { operationId: opId, createdAt: now.toISOString(), plaque: v.plaque, typeCamion: v.typeCamion, agence: v.agence, exportateur: v.exportateur, produit: v.produit, tariffId: tariff.id };
+      const data = { operationId: opId, createdAt: now.toISOString(), plaque: v.plaque, typeCamion: v.typeCamion, typeCamionId: type.id, agence: v.agence, exportateur: v.exportateur, produit: v.produit, tariffId: tariff.id };
       const local = { id: opId, reference: opId, montant: tariff.montant, devise: tariff.devise, plaque: v.plaque, typeCamion: v.typeCamion, agence: v.agence, exportateur: v.exportateur, produit: v.produit, agentName: p.nomComplet, agentId: p.idAgent, agentPhone: p.telephone, date: A.dateText(now), time: A.timeText(now), site: mode === 'BULONGO' ? 'BULONGO' : 'BENI' };
       local.qr = A.qrPayload(local.reference, local.plaque, local.agentId, local.date);
       const payload = { mode, data };
@@ -34,7 +35,7 @@
 
     openOperationForm(mode) {
       const bulongo = mode === 'BULONGO', p = A.session.profile;
-      A.sync.config().then((cfg) => { const dl = $('#types-list'); if (dl && cfg && cfg.typesCamions) dl.innerHTML = cfg.typesCamions.map((t) => `<option value="${A.esc(t)}">`).join(''); });
+      A.sync.config().then((cfg) => { const dl = $('#types-list'); if (dl && cfg && cfg.typesCamions) dl.innerHTML = cfg.typesCamions.map((t) => `<option value="${A.esc(typeof t === 'string' ? t : t.nom)}">`).join(''); });
       A.view.workspace(bulongo ? 'Enregistrer Bulongo' : 'Nouveau voyage', `<form id="op-form" novalidate>
         <label for="f-plaque">Plaque du camion</label><input id="f-plaque" data-upper autocomplete="off" required>
         <label for="f-type">Type de camion</label><input id="f-type" data-upper list="types-list" autocomplete="off" required><datalist id="types-list"></datalist>

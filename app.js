@@ -19,8 +19,15 @@
   async function onText(text) {
     if (navigator.vibrate) try { navigator.vibrate(120); } catch (e) { /* ignoré */ }
     const res = await A.verify(text, lookup); showVerdict(res);
-    const p = A.session.profile, id = A.newId(p.idAgent);
-    await A.outbox.add({ id, type: 'verification', agentId: p.idAgent, payload: { idVerification: id, reference: (res.qr && res.qr.id) || A.up(text).slice(0, 100) || 'ILLISIBLE', qr: String(text).slice(0, 300), mode: 'QR', createdAt: new Date().toISOString(), observation: res.ok ? '' : res.reason }, localResult: res.ok ? 'CONFORME' : 'NON_CONFORME' });
+    const p = A.session.profile;
+    const reference = (res.qr && res.qr.id) || A.up(text).slice(0, 100) || 'ILLISIBLE';
+    const localResult = res.ok ? 'CONFORME' : res.unknown ? 'EN_ATTENTE' : 'NON_CONFORME';
+    const previous = (await A.outbox.mine(p.idAgent)).filter((i) => i.type === 'verification' && A.up(i.payload && i.payload.reference) === A.up(reference)).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+    const latest = previous.length ? previous[previous.length - 1] : null;
+    if (latest && (latest.localResult === 'CONFORME' || latest.localResult === 'NON_CONFORME')) return;
+    if (latest && latest.localResult === 'EN_ATTENTE' && localResult !== 'CONFORME') return;
+    const id = A.newId(p.idAgent);
+    await A.outbox.add({ id, type: 'verification', agentId: p.idAgent, payload: { idVerification: id, reference, qr: String(text).slice(0, 300), mode: 'QR', createdAt: new Date().toISOString(), observation: res.ok ? '' : res.reason }, localResult });
     A.common.refreshHome(); if (navigator.onLine) A.sync.run({ site: A.app.site, role: A.app.role }).then(() => A.common.refreshHome());
   }
 
