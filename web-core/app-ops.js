@@ -77,7 +77,7 @@
       A.view.workspace('Mes opérations', '<p class="muted">Chargement…</p><div id="ops-msg"></div>');
       const local = (await A.outbox.mine(p.idAgent)).filter((i) => i.type === 'operation');
       const byId = {}; let serverLoaded = false;
-      if (navigator.onLine && A.session.token) { try { (await A.api('operations.list', {})).forEach((o) => { byId[o.ID_OPERATION] = { receipt: A.receipt.fromServer(o, null), status: 'SYNCED', at: o.DATE_CREATION }; }); serverLoaded = true; } catch (e) { A.ui.inline($('#ops-msg'), 'Liste centrale indisponible : affichage local temporaire.', 'warn'); } }
+      if (navigator.onLine && A.session.token) { try { (await A.api('operations.list', {})).filter((o) => String(o.ID_AGENT_PERCEPTION || '').toUpperCase() === String(p.idAgent || '').toUpperCase()).forEach((o) => { byId[o.ID_OPERATION] = { receipt: A.receipt.fromServer(o, null), status: 'SYNCED', at: o.DATE_CREATION }; }); serverLoaded = true; } catch (e) { A.ui.inline($('#ops-msg'), 'Liste centrale indisponible : affichage local temporaire.', 'warn'); } }
       /* En ligne, le registre central remplace l'ancien historique local.
          Seules les opérations hors ligne encore en attente sont ajoutées. */
       local.filter((i) => !serverLoaded || i.status !== 'SYNCED').forEach((i) => { byId[i.id] = { receipt: i.receipt, status: i.status, err: i.lastError, at: i.createdAt }; });
