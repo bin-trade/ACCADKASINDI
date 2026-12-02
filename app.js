@@ -45,9 +45,9 @@
   async function openHistory() {
     const p = A.session.profile; A.view.workspace('Historique', '<p class="muted">Chargement…</p>');
     const local = (await A.outbox.mine(p.idAgent)).filter((i) => i.type === 'verification');
-    const seen = {}, rows = []; let serverLoaded = false;
-    if (navigator.onLine && A.session.token) { try { (await A.api('verifications.list', {})).forEach((v) => { seen[v.ID_VERIFICATION] = 1; rows.push({ ref: v.REFERENCE_RECU, at: v.DATE_VERIFICATION + ' ' + String(v.HEURE_VERIFICATION).slice(0, 5), res: v.RESULTAT_VERIFICATION || (v.RESULTAT_SIGNATURE === 'VALIDE' ? 'CONFORME' : 'NON_CONFORME'), st: 'SYNCED' }); }); serverLoaded = true; } catch (e) { /* hors connexion */ } }
-    local.filter((i) => !serverLoaded || i.status !== 'SYNCED').forEach((i) => { seen[i.id] = 1; rows.push({ ref: i.payload.reference, at: i.payload.createdAt.replace('T', ' ').slice(0, 16), res: (i.result && i.result.verification && i.result.verification.RESULTAT_VERIFICATION) || i.localResult, st: i.status }); });
+    const seen = {}, rows = [];
+    local.forEach((i) => { seen[i.id] = 1; rows.push({ ref: i.payload.reference, at: i.payload.createdAt.replace('T', ' ').slice(0, 16), res: (i.result && i.result.verification && i.result.verification.RESULTAT_VERIFICATION) || i.localResult, st: i.status }); });
+    if (navigator.onLine && A.session.token) { try { (await A.api('verifications.list', {})).forEach((v) => { if (!seen[v.ID_VERIFICATION]) rows.push({ ref: v.REFERENCE_RECU, at: v.DATE_VERIFICATION + ' ' + String(v.HEURE_VERIFICATION).slice(0, 5), res: v.RESULTAT_VERIFICATION || (v.RESULTAT_SIGNATURE === 'VALIDE' ? 'CONFORME' : 'NON_CONFORME'), st: 'SYNCED' }); }); } catch (e) { /* hors connexion */ } }
     $('#workspace-content').innerHTML = (rows.length ? `<ul class="list">${rows.reverse().map((r) => { const ok = r.res === 'CONFORME'; const [cls, label] = A.common.statusLabel(r.st); return `<li><div class="card" style="margin:0"><b class="${ok ? '' : ''}">${ok ? '✔ CONFORME' : '✖ NON CONFORME'}</b> <span class="chip ${cls}">${label}</span><small class="muted" style="display:block;overflow-wrap:anywhere">${A.esc(r.ref)} · ${A.esc(r.at)}</small></div></li>`; }).join('')}</ul>` : '<p class="muted">Aucune vérification pour le moment.</p>') + '<div class="row"><button id="ops-history" class="secondary">Mes opérations</button></div>';
     $('#ops-history').addEventListener('click', () => A.common.openOperations());
   }
@@ -59,9 +59,8 @@
     const operationButton = $('#new-operation') || document.createElement('button'); if (!operationButton.id) { operationButton.id = 'new-operation'; operationButton.textContent = 'Nouveau voyage'; $('#home-card .grid').insertBefore(operationButton, $('#scan')); }
     operationButton.addEventListener('click', () => A.common.openOperationForm('KASINDI'));
     $('#scan').addEventListener('click', openScanner);
-    const operationsButton = $('#history'); if (operationsButton) { operationsButton.id = 'my-operations'; operationsButton.textContent = 'Mes opérations'; }
     $('#reversements').addEventListener('click', () => A.common.openReversement());
-    $('#my-operations').addEventListener('click', () => A.common.openOperations());
+    $('#history').addEventListener('click', openHistory);
     window.addEventListener('pagehide', () => A.scanner.stop());
   });
 })(window);

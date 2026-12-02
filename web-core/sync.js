@@ -81,9 +81,6 @@
     }
   };
 
-  /* Le registre central est la source de vérité après une synchronisation.
-     Les données locales supprimées du serveur sont retirées, sauf les saisies
-     hors ligne qui n'ont pas encore été envoyées. */
   async function reconcileReceipts(serverReceipts) {
     const current = Array.isArray(serverReceipts) ? serverReceipts : [];
     const currentRefs = new Set(current.map((r) => String(r.reference || '').toUpperCase()).filter(Boolean));
@@ -111,6 +108,6 @@
     }
   }
 
-  function receiptCacheEntry(r) { return { reference: r.reference, idOperation: r.id, plaque: r.plaque, agentId: r.agentId, agentName: r.agentName, agentPhone: r.agentPhone, date: r.date, time: r.time, montant: r.montant, devise: r.devise, typeCamion: r.typeCamion, agence: r.agence, provenance: r.provenance, destination: r.destination, exportateur: r.exportateur, produit: r.produit, statut: 'CONFIRMED', site: r.site || '' }; }
+  function receiptCacheEntry(r) { return { reference: r.reference, idOperation: r.id, plaque: r.plaque, agentId: r.agentId, agentName: r.agentName, agentPhone: r.agentPhone, date: r.date, time: r.time, montant: r.montant, devise: r.devise, typeCamion: r.typeCamion, agence: r.agence, provenance: r.provenance, destination: r.destination, exportateur: r.exportateur, produit: r.produit, statut: 'CONFIRMED', site: r.site || '', syncedAt: r.syncedAt || null }; }
   A.receiptCacheEntry = receiptCacheEntry;
 })(window);

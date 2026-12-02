@@ -17,7 +17,7 @@
       const now = new Date();
       const data = { operationId: opId, createdAt: now.toISOString(), plaque: v.plaque, typeCamion: v.typeCamion, typeCamionId: type.id, agence: v.agence, exportateur: v.exportateur, produit: v.produit, provenance: v.provenance, destination: v.destination, tariffId: tariff.id };
       const local = { id: opId, reference: opId, montant: tariff.montant, devise: tariff.devise, plaque: v.plaque, typeCamion: v.typeCamion, agence: v.agence, exportateur: v.exportateur, produit: v.produit, provenance: v.provenance, destination: v.destination, agentName: p.nomComplet, agentId: p.idAgent, agentPhone: p.telephone, date: A.dateText(now), time: A.timeText(now), site: A.app.site };
-      local.qr = A.qrPayload(local.reference, local.plaque, local.agentId, local.date);
+      local.qr = A.qrPayload(local.reference, local.plaque, local.agentId, local.date, local.time);
       const payload = { mode, data };
       if (navigator.onLine && A.session.token) {
         try {
@@ -78,8 +78,6 @@
       const local = (await A.outbox.mine(p.idAgent)).filter((i) => i.type === 'operation');
       const byId = {}; let serverLoaded = false;
       if (navigator.onLine && A.session.token) { try { (await A.api('operations.list', {})).filter((o) => String(o.ID_AGENT_PERCEPTION || '').toUpperCase() === String(p.idAgent || '').toUpperCase()).forEach((o) => { byId[o.ID_OPERATION] = { receipt: A.receipt.fromServer(o, null), status: 'SYNCED', at: o.DATE_CREATION }; }); serverLoaded = true; } catch (e) { A.ui.inline($('#ops-msg'), 'Liste centrale indisponible : affichage local temporaire.', 'warn'); } }
-      /* En ligne, le registre central remplace l'ancien historique local.
-         Seules les opérations hors ligne encore en attente sont ajoutées. */
       local.filter((i) => !serverLoaded || i.status !== 'SYNCED').forEach((i) => { byId[i.id] = { receipt: i.receipt, status: i.status, err: i.lastError, at: i.createdAt }; });
       const rows = Object.values(byId).sort((a, b) => String(b.receipt.date + b.receipt.time) < String(a.receipt.date + a.receipt.time) ? -1 : 1);
       const html = rows.length ? `<ul class="list">${rows.map((o, i) => { const [cls, label] = A.common.statusLabel(o.status); return `<li><button class="item" data-i="${i}"><b>${A.esc(o.receipt.plaque)}</b> · ${A.esc(A.money(o.receipt.montant, o.receipt.devise))} <span class="chip ${cls}">${label}</span><small>${A.esc(o.receipt.exportateur)} · ${A.esc(o.receipt.date)} ${A.esc(String(o.receipt.time).slice(0, 5))}${o.err ? ' · ' + A.esc(o.err) : ''}</small></button></li>`; }).join('')}</ul>` : '<p class="muted">Aucune opération pour le moment.</p>';

@@ -16,12 +16,23 @@
   A.randomCode = (len = 6) => { const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const bytes = new Uint8Array(len); (root.crypto || {}).getRandomValues ? root.crypto.getRandomValues(bytes) : bytes.forEach((_, i) => bytes[i] = Math.random() * 256); return Array.from(bytes, (b) => chars[b % chars.length]).join(''); };
   /** AGENT-AAAAMMJJ-HHMMSS-ALEA, généré sur l'appareil. */
   A.newId = (agentId, d = new Date()) => `${String(agentId).toUpperCase().replace(/[^A-Z0-9]/g, '')}-${d.getFullYear()}${A.pad(d.getMonth() + 1)}${A.pad(d.getDate())}-${A.pad(d.getHours())}${A.pad(d.getMinutes())}${A.pad(d.getSeconds())}-${A.randomCode(6)}`;
-  A.qrPayload = (id, plaque, agentId, dateText) => ['ACCAD', id, plaque, agentId, dateText].join('|');
+  /* Format QR versionné implicitement : ACCAD|RECU|PLAQUE|AGENT|DATE|HEURE.
+     Les cinq premiers champs restent compatibles avec les anciens reçus. */
+  A.qrPayload = (id, plaque, agentId, dateText, timeText) => ['ACCAD', id, plaque, agentId, dateText, timeText || ''].join('|');
   A.parseQr = (text) => {
     const t = String(text || '').trim();
     if (!t) return null;
-    if (t.indexOf('ACCAD|') === 0) { const p = t.split('|'); return { id: A.up(p[1]), plaque: A.up(p[2]), agent: A.up(p[3]), date: A.up(p[4]), raw: t }; }
-    try { const j = JSON.parse(t); if (j && j.r) return { id: A.up(j.r), plaque: A.up(j.p), agent: A.up(j.g), date: A.up(String(j.d || '').split(' ')[0]), raw: t }; } catch (e) { /* format inconnu */ }
+    if (t.indexOf('ACCAD|') === 0) {
+      const p = t.split('|');
+      const date = A.up(p[4]), time = A.up(p[5]);
+      let issuedAt = null;
+      if (/^\d{2}-\d{2}-\d{4}$/.test(date)) {
+        const parts = date.split('-').map(Number), clock = /^\d{2}:\d{2}(:\d{2})?$/.test(time) ? time.split(':').map(Number) : [0, 0, 0];
+        issuedAt = new Date(parts[2], parts[1] - 1, parts[0], clock[0] || 0, clock[1] || 0, clock[2] || 0).getTime();
+      }
+      return { id: A.up(p[1]), plaque: A.up(p[2]), agent: A.up(p[3]), date, time, issuedAt: Number.isFinite(issuedAt) ? issuedAt : null, raw: t };
+    }
+    try { const j = JSON.parse(t); if (j && j.r) return { id: A.up(j.r), plaque: A.up(j.p), agent: A.up(j.g), date: A.up(String(j.d || '').split(' ')[0]), time: A.up(j.t || ''), raw: t }; } catch (e) { /* format inconnu */ }
     return { id: A.up(t), plaque: '', agent: '', date: '', raw: t, foreign: true };
   };
   A.money = (v, devise) => `${Number(v || 0).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} ${devise || 'USD'}`;

@@ -9,7 +9,14 @@
     if (qr.foreign && !/^[A-Z0-9][A-Z0-9\-_.]{5,}$/.test(qr.id)) return { ok: false, reason: 'Ce code n’est pas un reçu ACCAD.', qr };
     let rec = await lookup(qr.id);
     let source = 'LOCAL';
-    if (!rec && remoteLookup && navigator.onLine) {
+    const syncState = A.sync && A.sync.state ? await A.sync.state() : null;
+    const qrIsNewer = Boolean(qr.issuedAt && syncState && syncState.lastSuccess && qr.issuedAt > Number(syncState.lastSuccess) + 60000);
+    /* Un reçu local est fiable jusqu'à la dernière synchronisation. Un QR plus récent
+       doit repasser par le serveur pour éviter de valider une opération inconnue. */
+    if (qrIsNewer && !navigator.onLine) {
+      return { ok: false, reason: 'Ce reçu est plus récent que la dernière synchronisation. Vérification impossible hors connexion.', qr, receipt: rec, unknown: true, unavailable: true };
+    }
+    if (( !rec || qrIsNewer) && remoteLookup && navigator.onLine) {
       try { rec = await remoteLookup(qr.id); source = 'SERVEUR'; }
       catch (error) {
         if (error && error.network) return { ok: false, reason: 'Reçu absent du référentiel local. Vérification impossible hors connexion au service central.', qr, unknown: true, unavailable: true };
